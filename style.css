@@ -217,6 +217,21 @@ body {
   background-color: #3182ce;
 }
 
+.logout-btn {
+  background: #edf2f7;
+  color: #4a5568;
+  border: 1px solid #cbd5e0;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #e2e8f0;
+}
+
 /* Calendar Container */
 .calendar-layout {
   display: flex;

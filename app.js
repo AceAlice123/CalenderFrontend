@@ -1,6 +1,6 @@
 // Socket.io configuration
 // Replace with your deployed Render backend URL or use window.location if hosted together
-const BACKEND_URL = window.BACKEND_URL || 'https://calenderbackend-em69.onrender.com';
+const BACKEND_URL = window.BACKEND_URL || 'https://your-backend.onrender.com';
 
 // Hard-coded holiday list for 2026 and 2027
 const HOLIDAYS = [
@@ -209,6 +209,7 @@ const setupError = document.getElementById('setupError');
 const displayRoomId = document.getElementById('displayRoomId');
 const displayUsername = document.getElementById('displayUsername');
 const btnCopyRoom = document.getElementById('btnCopyRoom');
+const btnLogout = document.getElementById('btnLogout');
 const selectedCount = document.getElementById('selectedCount');
 const calendarContainer = document.getElementById('calendarContainer');
 
@@ -239,6 +240,67 @@ function showError(msg) {
 function clearError() {
   setupError.textContent = '';
   setupError.classList.add('hidden');
+}
+
+function setCookie(name, value, hours) {
+  const expires = new Date(Date.now() + hours * 60 * 60 * 1000).toUTCString();
+  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+}
+
+function getCookie(name) {
+  const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function deleteCookie(name) {
+  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
+}
+
+function clearAuthCookies() {
+  deleteCookie('crown_token');
+  deleteCookie('crown_room');
+  deleteCookie('crown_user');
+}
+
+function connectWithToken(roomId, userName, token) {
+  if (socket) {
+    socket.disconnect();
+  }
+
+  socket = io(BACKEND_URL, {
+    auth: { token }
+  });
+
+  socket.on('connect_error', (err) => {
+    clearAuthCookies();
+    showError(err.message === 'Unauthorized' ? 'Unauthorized: invalid or expired token.' : 'Connection failed.');
+  });
+
+  socket.on('update', ({ dates }) => {
+    Object.keys(dates).forEach(dateStr => {
+      calendarData[dateStr] = dates[dateStr];
+      updateDayCellDOM(dateStr);
+    });
+    if (sidePanel.dataset.activeDate) {
+      openSidePanel(sidePanel.dataset.activeDate);
+    }
+  });
+
+  socket.emit('join', { roomId, userName }, (response) => {
+    if (response && response.success) {
+      currentRoomId = roomId;
+      currentUserName = userName;
+      calendarData = response.roomState.days;
+      setCookie('crown_token', token, 3);
+      setCookie('crown_room', roomId, 3);
+      setCookie('crown_user', userName, 3);
+      showCalendarScreen();
+    } else {
+      clearAuthCookies();
+      const errMsg = (response && response.error) ? response.error : 'Failed to join room';
+      showError(errMsg);
+    }
+  });
 }
 
 // Connect and Join Room
@@ -275,39 +337,7 @@ async function joinRoom(roomId, userName, passkey) {
     return;
   }
 
-  if (socket) {
-    socket.disconnect();
-  }
-
-  socket = io(BACKEND_URL, {
-    auth: { token }
-  });
-
-  socket.on('connect_error', (err) => {
-    showError(err.message === 'Unauthorized' ? 'Unauthorized: invalid or expired token.' : 'Connection failed.');
-  });
-
-  socket.on('update', ({ dates }) => {
-    Object.keys(dates).forEach(dateStr => {
-      calendarData[dateStr] = dates[dateStr];
-      updateDayCellDOM(dateStr);
-    });
-    if (sidePanel.dataset.activeDate) {
-      openSidePanel(sidePanel.dataset.activeDate);
-    }
-  });
-
-  socket.emit('join', { roomId, userName }, (response) => {
-    if (response && response.success) {
-      currentRoomId = roomId;
-      currentUserName = userName;
-      calendarData = response.roomState.days;
-      showCalendarScreen();
-    } else {
-      const errMsg = (response && response.error) ? response.error : 'Failed to join room';
-      showError(errMsg);
-    }
-  });
+  connectWithToken(roomId, userName, token);
 }
 
 function initLocalCalendarData() {
@@ -709,3 +739,26 @@ document.querySelectorAll('.color-btn').forEach(btn => {
     applyColorToSelection(color);
   });
 });
+
+// Logout Button
+btnLogout.addEventListener('click', () => {
+  clearAuthCookies();
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
+  currentRoomId = null;
+  currentUserName = null;
+  selectedDates.clear();
+  sidePanel.classList.remove('open');
+  calendarScreen.classList.add('hidden');
+  setupScreen.classList.remove('hidden');
+});
+
+// Auto-login from cookies on page load
+const savedToken = getCookie('crown_token');
+const savedRoom = getCookie('crown_room');
+const savedUser = getCookie('crown_user');
+if (savedToken && savedRoom && savedUser) {
+  connectWithToken(savedRoom, savedUser, savedToken);
+}
