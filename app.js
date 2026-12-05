@@ -1,6 +1,6 @@
 // Socket.io configuration
 // Replace with your deployed Render backend URL or use window.location if hosted together
-const BACKEND_URL = window.BACKEND_URL || 'https://your-backend.onrender.com';
+const BACKEND_URL = window.BACKEND_URL || 'https://calenderbackend-em69.onrender.com';
 
 // Hard-coded holiday list for 2026 and 2027
 const HOLIDAYS = [
