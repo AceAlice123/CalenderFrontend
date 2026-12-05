@@ -200,6 +200,7 @@ const todayStr = formatDate(new Date());
 const setupScreen = document.getElementById('setupScreen');
 const calendarScreen = document.getElementById('calendarScreen');
 const usernameInput = document.getElementById('usernameInput');
+const passkeyInput = document.getElementById('passkeyInput');
 const roomIdInput = document.getElementById('roomIdInput');
 const btnCreateRoom = document.getElementById('btnCreateRoom');
 const btnJoinRoom = document.getElementById('btnJoinRoom');
@@ -241,10 +242,14 @@ function clearError() {
 }
 
 // Connect and Join Room
-function joinRoom(roomId, userName) {
+async function joinRoom(roomId, userName, passkey) {
   clearError();
   if (!userName) {
     showError('Username is required.');
+    return;
+  }
+  if (!passkey) {
+    showError('Passkey is required.');
     return;
   }
   if (!roomId) {
@@ -252,23 +257,45 @@ function joinRoom(roomId, userName) {
     return;
   }
 
-  if (!socket) {
-    socket = io(BACKEND_URL);
-
-    socket.on('connect_error', (err) => {
-      console.warn('Socket connection error, working with local fallback state:', err);
+  let token;
+  try {
+    const authRes = await fetch(`${BACKEND_URL}/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passkey })
     });
-
-    socket.on('update', ({ dates }) => {
-      Object.keys(dates).forEach(dateStr => {
-        calendarData[dateStr] = dates[dateStr];
-        updateDayCellDOM(dateStr);
-      });
-      if (sidePanel.dataset.activeDate) {
-        openSidePanel(sidePanel.dataset.activeDate);
-      }
-    });
+    const authData = await authRes.json();
+    if (!authRes.ok || !authData.success || !authData.token) {
+      showError(authData.error || 'Invalid passkey.');
+      return;
+    }
+    token = authData.token;
+  } catch (err) {
+    showError('Could not reach authentication server.');
+    return;
   }
+
+  if (socket) {
+    socket.disconnect();
+  }
+
+  socket = io(BACKEND_URL, {
+    auth: { token }
+  });
+
+  socket.on('connect_error', (err) => {
+    showError(err.message === 'Unauthorized' ? 'Unauthorized: invalid or expired token.' : 'Connection failed.');
+  });
+
+  socket.on('update', ({ dates }) => {
+    Object.keys(dates).forEach(dateStr => {
+      calendarData[dateStr] = dates[dateStr];
+      updateDayCellDOM(dateStr);
+    });
+    if (sidePanel.dataset.activeDate) {
+      openSidePanel(sidePanel.dataset.activeDate);
+    }
+  });
 
   socket.emit('join', { roomId, userName }, (response) => {
     if (response && response.success) {
@@ -277,21 +304,10 @@ function joinRoom(roomId, userName) {
       calendarData = response.roomState.days;
       showCalendarScreen();
     } else {
-      // If error from backend
       const errMsg = (response && response.error) ? response.error : 'Failed to join room';
       showError(errMsg);
     }
   });
-
-  // Local timeout fallback if backend is unreachable
-  setTimeout(() => {
-    if (!currentRoomId) {
-      currentRoomId = roomId;
-      currentUserName = userName;
-      initLocalCalendarData();
-      showCalendarScreen();
-    }
-  }, 2000);
 }
 
 function initLocalCalendarData() {
@@ -643,26 +659,36 @@ sidePanelClose.addEventListener('click', () => {
 // Event Listeners for Setup Screen
 btnCreateRoom.addEventListener('click', () => {
   const userName = usernameInput.value.trim();
+  const passkey = passkeyInput.value;
   if (!userName) {
     showError('Please enter a username.');
     return;
   }
+  if (!passkey) {
+    showError('Please enter the passkey.');
+    return;
+  }
   const newRoomId = generateRoomId();
-  joinRoom(newRoomId, userName);
+  joinRoom(newRoomId, userName, passkey);
 });
 
 btnJoinRoom.addEventListener('click', () => {
   const userName = usernameInput.value.trim();
+  const passkey = passkeyInput.value;
   const roomId = roomIdInput.value.trim();
   if (!userName) {
     showError('Please enter a username.');
+    return;
+  }
+  if (!passkey) {
+    showError('Please enter the passkey.');
     return;
   }
   if (!roomId) {
     showError('Please enter a Room ID.');
     return;
   }
-  joinRoom(roomId, userName);
+  joinRoom(roomId, userName, passkey);
 });
 
 // Copy Room ID Button
