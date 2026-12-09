@@ -1,104 +1,125 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Crown Calendar</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <!-- Setup Screen -->
-  <div id="setupScreen" class="screen setup-container">
-    <div class="setup-card">
-      <h1 class="app-title">👑 Crown Calendar</h1>
-      
-      <div class="form-group">
-        <label for="usernameInput">Username *</label>
-        <input type="text" id="usernameInput" placeholder="Enter your username" autocomplete="off" required>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crown Calendar</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Setup Screen -->
+    <div id="setupScreen" class="screen setup-container">
+      <div class="setup-card">
+        <h1 class="app-title">👑 Crown Calendar</h1>
+
+        <div class="form-group">
+          <label for="usernameInput">Username *</label>
+          <input
+            type="text"
+            id="usernameInput"
+            placeholder="Enter your username"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="passkeyInput">Passkey *</label>
+          <input
+            type="password"
+            id="passkeyInput"
+            placeholder="Enter shared passkey"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <button id="btnCreateRoom" class="btn-primary">Create New Room</button>
+
+        <div class="divider">
+          <span>OR</span>
+        </div>
+
+        <div class="form-group">
+          <label for="roomIdInput">Room ID (Custom ID for Admin only)</label>
+          <input
+            type="text"
+            id="roomIdInput"
+            placeholder="Enter 8-character Room ID (Admin only for custom ID)"
+            autocomplete="off"
+          />
+        </div>
+
+        <button id="btnJoinRoom" class="btn-primary">Join with Room ID</button>
+
+        <div id="setupError" class="error-banner hidden"></div>
       </div>
-
-      <div class="form-group">
-        <label for="passkeyInput">Passkey *</label>
-        <input type="password" id="passkeyInput" placeholder="Enter shared passkey" autocomplete="off" required>
-      </div>
-
-      <button id="btnCreateRoom" class="btn-primary">Create New Room</button>
-
-      <div class="divider">
-        <span>OR</span>
-      </div>
-
-      <div class="form-group">
-        <label for="roomIdInput">Room ID (Admin only for custom 8-character ID)</label>
-        <input type="text" id="roomIdInput" placeholder="Enter 8-character Room ID (Admin only for custom ID)" autocomplete="off">
-      </div>
-
-      <button id="btnJoinRoom" class="btn-primary">Join with Room ID</button>
-
-      <div id="setupError" class="error-banner hidden"></div>
     </div>
-  </div>
 
-  <!-- Calendar Screen -->
-  <div id="calendarScreen" class="screen hidden">
-    <!-- Header Controls -->
-    <header class="calendar-header">
-      <div class="header-left">
-        <h1>👑 Crown Calendar</h1>
-        <div class="room-badge">
-          <span>Room: <strong id="displayRoomId">--------</strong></span>
-          <button id="btnCopyRoom">Copy</button>
+    <!-- Calendar Screen -->
+    <div id="calendarScreen" class="screen hidden">
+      <!-- Header Controls -->
+      <header class="calendar-header">
+        <div class="header-left">
+          <h1>👑 Crown Calendar</h1>
+          <div class="room-badge">
+            <span>Room: <strong id="displayRoomId">--------</strong></span>
+            <button id="btnCopyRoom">Copy</button>
+          </div>
+          <div class="user-display">
+            User: <strong id="displayUsername">User</strong>
+          </div>
         </div>
-        <div class="user-display">User: <strong id="displayUsername">User</strong></div>
+
+        <div class="header-controls">
+          <div id="selectedCount" class="selected-count-badge">0 selected</div>
+          <div class="color-palette">
+            <button class="color-btn btn-green" data-color="green">
+              Green
+            </button>
+            <button class="color-btn btn-red" data-color="red">Red</button>
+            <button class="color-btn btn-blue" data-color="blue">Blue</button>
+          </div>
+          <button id="btnLogout" class="logout-btn">Logout</button>
+        </div>
+      </header>
+
+      <!-- Calendar Layout -->
+      <div class="calendar-layout">
+        <main class="calendar-main" id="calendarContainer"></main>
+
+        <!-- Side Panel -->
+        <aside id="sidePanel" class="side-panel">
+          <div class="side-panel-header">
+            <h2 id="panelDateTitle">Date Details</h2>
+            <button id="sidePanelClose" class="close-btn">&times;</button>
+          </div>
+
+          <div id="panelHolidaySection" class="panel-section hidden">
+            <div class="panel-section-title">Holiday</div>
+            <div id="panelHolidayName" class="holiday-box"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="panel-section-title">Marked Red</div>
+            <div id="panelRedUsers" class="user-tag-list"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="panel-section-title">Marked Blue</div>
+            <div id="panelBlueUsers" class="user-tag-list"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="panel-section-title">Marked Green</div>
+            <div id="panelGreenUsers" class="user-tag-list"></div>
+          </div>
+        </aside>
       </div>
-
-      <div class="header-controls">
-        <div id="selectedCount" class="selected-count-badge">0 selected</div>
-        <div class="color-palette">
-          <button class="color-btn btn-green" data-color="green">Green</button>
-          <button class="color-btn btn-red" data-color="red">Red</button>
-          <button class="color-btn btn-blue" data-color="blue">Blue</button>
-        </div>
-        <button id="btnLogout" class="logout-btn">Logout</button>
-      </div>
-    </header>
-
-    <!-- Calendar Layout -->
-    <div class="calendar-layout">
-      <main class="calendar-main" id="calendarContainer"></main>
-
-      <!-- Side Panel -->
-      <aside id="sidePanel" class="side-panel">
-        <div class="side-panel-header">
-          <h2 id="panelDateTitle">Date Details</h2>
-          <button id="sidePanelClose" class="close-btn">&times;</button>
-        </div>
-
-        <div id="panelHolidaySection" class="panel-section hidden">
-          <div class="panel-section-title">Holiday</div>
-          <div id="panelHolidayName" class="holiday-box"></div>
-        </div>
-
-        <div class="panel-section">
-          <div class="panel-section-title">Marked Red</div>
-          <div id="panelRedUsers" class="user-tag-list"></div>
-        </div>
-
-        <div class="panel-section">
-          <div class="panel-section-title">Marked Blue</div>
-          <div id="panelBlueUsers" class="user-tag-list"></div>
-        </div>
-
-        <div class="panel-section">
-          <div class="panel-section-title">Marked Green</div>
-          <div id="panelGreenUsers" class="user-tag-list"></div>
-        </div>
-      </aside>
     </div>
-  </div>
 
-  <!-- Socket.io CDN -->
-  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-  <script src="app.js"></script>
-</body>
+    <!-- Socket.io CDN -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>
